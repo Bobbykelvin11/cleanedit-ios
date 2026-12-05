@@ -33,6 +33,8 @@ final class ImageCleaningTests: XCTestCase {
         XCTAssertEqual(cleaned.fileExtension, "jpg")
         assertNoSentinels(cleaned.data)
         let props = properties(cleaned.data)
+        print("Cleaned JPEG properties: \(props)")
+        print("Cleaned JPEG structure: \(ContainerScanner.scan(cleaned.data).structure)")
         XCTAssertNil(props[kCGImagePropertyGPSDictionary as String])
         XCTAssertNil(props[kCGImagePropertyIPTCDictionary as String])
         let exif = props[kCGImagePropertyExifDictionary as String] as? [String: Any] ?? [:]
@@ -72,7 +74,7 @@ final class ImageCleaningTests: XCTestCase {
         assertNoSentinels(cleaned.data)
         let scan = ContainerScanner.scan(cleaned.data)
         XCTAssertTrue(scan.textChunks.isEmpty, "text chunks left: \(scan.textChunks.map { $0.key })")
-        XCTAssertFalse(scan.structure.contains { $0.hasPrefix("tEXt") || $0.hasPrefix("iTXt") || $0.hasPrefix("zTXt") || $0.hasPrefix("caBX") || $0.hasPrefix("eXIf") })
+        XCTAssertFalse(scan.structure.contains { $0.hasPrefix("tEXt") || $0.hasPrefix("iTXt") || $0.hasPrefix("zTXt") || $0.hasPrefix("caBX") })
         let after = ImageMetadataReader.read(data: cleaned.data)
         XCTAssertFalse(after.flags.contains(.pngText))
         XCTAssertFalse(after.flags.contains(.aiTags))

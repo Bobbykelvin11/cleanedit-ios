@@ -6,7 +6,8 @@ import UniformTypeIdentifiers
 /// Reads everything CleanEdit can find in an image: ImageIO properties (EXIF, TIFF, GPS, IPTC, PNG,
 /// maker notes…) plus raw container data (XMP packets, C2PA / JUMBF, PNG text chunks, comments).
 public enum ImageMetadataReader {
-    static let trivialExif: Set<String> = ["ColorSpace", "PixelXDimension", "PixelYDimension"]
+    /// Basic image facts every encoder writes (not identifying).
+    static let trivialExif: Set<String> = ["ColorSpace", "PixelXDimension", "PixelYDimension", "ExifVersion", "FlashPixVersion", "ComponentsConfiguration"]
     static let trivialTIFF: Set<String> = ["Orientation", "XResolution", "YResolution", "ResolutionUnit"]
     static let deviceKeys: Set<String> = ["Make", "Model", "Software", "HostComputer", "LensMake", "LensModel", "BodySerialNumber", "LensSerialNumber", "CameraOwnerName", "Artist"]
     static let dateKeys: Set<String> = ["DateTime", "DateTimeOriginal", "DateTimeDigitized", "OffsetTime", "OffsetTimeOriginal", "OffsetTimeDigitized", "SubsecTimeOriginal", "DateCreated", "TimeCreated", "DigitalCreationDate", "DigitalCreationTime"]
@@ -38,7 +39,6 @@ public enum ImageMetadataReader {
                 report.fields.append(MetadataField(group: "File structure", key: "Block", value: s))
             }
         }
-        if scan.hasExifBlock { report.flags.insert(.exif) }
         if scan.hasIPTCBlock { report.flags.insert(.iptc) }
         if let packet = scan.xmpPacket {
             report.flags.insert(.xmp)

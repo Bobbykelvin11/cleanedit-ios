@@ -76,7 +76,7 @@ public enum ContainerScanner {
                 }
                 if payload.starts(with: xmpExtNamespace) && r.xmpPacket == nil { r.xmpPacket = "(extended XMP)" }
             case 0xED:
-                if payload.starts(with: Array("Photoshop 3.0".utf8)) { r.hasIPTCBlock = true }
+                if payload.starts(with: Array("Photoshop 3.0".utf8)), photoshopHasIPTC(payload) { r.hasIPTCBlock = true }
             case 0xEB:
                 if payload.starts(with: Array("JP".utf8)) || containsBytes(payload, Array("jumb".utf8)) { r.hasC2PA = true }
             case 0xFE:
@@ -87,6 +87,26 @@ public enum ContainerScanner {
             if marker == 0xDA { break } // image data follows
             i = i + 2 + len
         }
+    }
+
+    /// True when a Photoshop APP13 block holds an IPTC-NAA record (8BIM resource 0x0404).
+    /// Encoders often write APP13 with only resolution info, which is not IPTC.
+    static func photoshopHasIPTC(_ p: [UInt8]) -> Bool {
+        var i = 14 // "Photoshop 3.0\0"
+        while i + 12 <= p.count {
+            guard p[i] == 0x38, p[i + 1] == 0x42, p[i + 2] == 0x49, p[i + 3] == 0x4D else { return false } // "8BIM"
+            let id = Int(p[i + 4]) << 8 | Int(p[i + 5])
+            var j = i + 6
+            let nameLen = Int(p[j])
+            j += 1 + nameLen
+            if (1 + nameLen) % 2 == 1 { j += 1 }
+            guard j + 4 <= p.count else { return false }
+            let size = Int(p[j]) << 24 | Int(p[j + 1]) << 16 | Int(p[j + 2]) << 8 | Int(p[j + 3])
+            j += 4
+            if id == 0x0404 && size > 0 { return true }
+            i = j + size + (size % 2)
+        }
+        return false
     }
 
     static func jpegName(_ m: UInt8, _ p: [UInt8]) -> String {
